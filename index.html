@@ -9,9 +9,8 @@
 <link rel="apple-touch-icon" href="logo.png">
 <meta property="og:title" content="Cool Home Refrigerations - Doorstep Repair Service">
 <meta property="og:description" content="Fridge, Washing Machine & Deep Freezer Repair at your doorstep. Call: 9100887192">
-<meta property="og:image" content="/logo.png">
-<meta property="og:type" content="website">
-  
+<meta property="og:image" content="https://netlify.app">
+<meta property="og:url" content="https://netlify.app">
 
 
 <style>
@@ -207,17 +206,31 @@ textarea { height: 68px; resize: vertical; }
             </form>
         </div>
 
-        <div class="card">
-            <div class="card-title">⭐ కస్టమర్ రివ్యూస్ (4.9/5 Rating)</div>
-            <div class="review-card">
-                <b>రమేష్ కుమార్</b> ⭐⭐⭐⭐⭐
-                <p>"సమయానికి ఇంటికి వచ్చి మా ఫ్రిజ్ గ్యాస్ ఛార్జింగ్ మరియు కూలింగ్ సమస్యను తక్కువ ఖర్చుతో బాగుచేశారు. చాలా మంచి సర్వీస్."</p>
+          <div class="card">
+            <div class="card-title">⭐ కస్టమర్ రివ్యూస్ (<span id="avgRating">4.9</span>/5 Rating)</div>
+            
+            <div style="background:#f8fafc; padding:12px; border-radius:14px; border:1px solid #cbd5e1; margin-bottom:14px;">
+                <b style="font-size:13.5px; color:#1e3a8a;">✍️ మీ అభిప్రాయం / రివ్యూ రాయండి</b>
+                <input type="text" id="revName" placeholder="మీ పేరు (ఉదా: రమేష్)" style="margin-top:8px;">
+                <select id="revRating" style="margin-top:8px;">
+                    <option value="5">⭐⭐⭐⭐⭐ (5/5 - అద్భుతం)</option>
+                    <option value="4">⭐⭐⭐⭐ (4/5 - చాలా బాగుంది)</option>
+                    <option value="3">⭐⭐⭐ (3/5 - బాగుంది)</option>
+                    <option value="2">⭐⭐ (2/5 - పర్వాలేదు)</option>
+                    <option value="1">⭐ (1/5 - బాగోలేదు)</option>
+                </select>
+                <textarea id="revText" placeholder="మా సర్వీస్ ఎలా ఉందో మీ అనుభవం రాయండి..." style="margin-top:8px; height:60px;"></textarea>
+                <button type="button" class="submit-btn" id="revSubmitBtn" onclick="submitReview()" style="margin-top:10px; padding:11px;">⭐ రివ్యూ పోస్ట్ చేయండి</button>
             </div>
-            <div class="review-card">
-                <b>అనిల్ రెడ్డి</b> ⭐⭐⭐⭐⭐
-                <p>"వాషింగ్ మెషిన్ రిపేర్ చాలా నీట్‌గా చేశారు. వారంటీ రసీదు కూడా WhatsApp లో పంపారు. నమ్మకమైన టెక్నీషియన్."</p>
+
+            <div id="reviewsContainer">
+                <div class="review-card">
+                    <b>రమేష్ కుమార్</b> ⭐⭐⭐⭐⭐
+                    <p>"సమయానికి ఇంటికి వచ్చి మా ఫ్రిజ్ గ్యాస్ ఛార్జింగ్ మరియు కూలింగ్ సమస్యను తక్కువ ఖర్చుతో బాగుచేశారు. చాలా మంచి సర్వీస్."</p>
+                </div>
             </div>
         </div>
+
     </div>
     <div id="pinSection" class="card hidden">
         <div class="card-title">🔒 Admin Login</div>
@@ -798,6 +811,66 @@ function importBackup(e) {
     };
     reader.readAsText(file);
 }
+  var REVIEW_SCRIPT_URL = "https://google.com";
+
+function loadReviews() {
+    var container = document.getElementById("reviewsContainer");
+    fetch(REVIEW_SCRIPT_URL)
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        if (!data || data.length === 0) return;
+        var totalStars = 0;
+        var html = "";
+        for (var i = 0; i < data.length; i++) {
+            var item = data[i];
+            var rNum = Number(item.rating) || 5;
+            totalStars += rNum;
+            var stars = "";
+            for (var s = 0; s < rNum; s++) { stars += "⭐"; }
+            html += '<div class="review-card"><b>' + item.name + '</b> ' + stars + '<p>"' + item.review + '"</p></div>';
+        }
+        container.innerHTML = html;
+        document.getElementById("avgRating").innerText = (totalStars / data.length).toFixed(1);
+    })
+    .catch(function(err) { console.log(err); });
+}
+
+function submitReview() {
+    var name = document.getElementById("revName").value.trim();
+    var rating = document.getElementById("revRating").value;
+    var review = document.getElementById("revText").value.trim();
+    var btn = document.getElementById("revSubmitBtn");
+
+    if (!name || !review) {
+        alert("దయచేసి మీ పేరు మరియు రివ్యూ రాయండి!");
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = "పోస్ట్ అవుతోంది...";
+
+    fetch(REVIEW_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        body: JSON.stringify({ name: name, rating: rating, review: review })
+    })
+    .then(function() {
+        alert("✅ ధన్యవాదాలు! మీ రివ్యూ పోస్ట్ చేయబడింది.");
+        document.getElementById("revName").value = "";
+        document.getElementById("revText").value = "";
+        btn.disabled = false;
+        btn.innerText = "⭐ రివ్యూ పోస్ట్ చేయండి";
+        setTimeout(loadReviews, 1500);
+    })
+    .catch(function() {
+        alert("❌ ఏదో పొరపాటు జరిగింది. మళ్ళీ ప్రయత్నించండి.");
+        btn.disabled = false;
+        btn.innerText = "⭐ రివ్యూ పోస్ట్ చేయండి";
+    });
+}
+
+window.addEventListener("load", loadReviews);
+
 </script>
 </body>
 </html>
