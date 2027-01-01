@@ -116,7 +116,6 @@ function submitCustomerBooking(e) {
     document.getElementById('bookingForm').reset();
     openWhatsAppChat('9100887192', msg);
 }
-
 function getReviews() {
     var saved = localStorage.getItem('coolHomeReviews');
     return saved ? JSON.parse(saved) : [
@@ -154,6 +153,48 @@ function submitReview() {
     renderReviews();
     alert("✅ మీ రివ్యూ విజయవంతంగా పోస్ట్ అయింది!");
 }
+
+function togglePartRate(chk) {
+    var rateBox = chk.closest('.part-row').querySelector('.part-rate-input');
+    if (chk.checked) {
+        rateBox.style.display = 'block';
+        rateBox.focus();
+    } else {
+        rateBox.style.display = 'none';
+        rateBox.value = '';
+    }
+    autoCalcPartsTotal();
+}
+
+function autoCalcPartsTotal() {
+    var sum = 0;
+    var hasAnyRate = false;
+    document.querySelectorAll('#wWorkCheckboxes .part-row').forEach(function(row) {
+        var chk = row.querySelector('input[type="checkbox"]');
+        var val = Number(row.querySelector('.part-rate-input').value) || 0;
+        if (chk.checked && val > 0) {
+            sum += val;
+            hasAnyRate = true;
+        }
+    });
+    if (hasAnyRate) {
+        document.getElementById('wCharge').value = sum;
+        calcBalancePreview();
+    }
+}
+
+function getSelectedWorkSummary() {
+    var list = [];
+    document.querySelectorAll('#wWorkCheckboxes .part-row').forEach(function(row) {
+        var chk = row.querySelector('input[type="checkbox"]');
+        var val = Number(row.querySelector('.part-rate-input').value) || 0;
+        if (chk.checked) {
+            list.push(val > 0 ? (chk.value + " ₹" + val) : chk.value);
+        }
+    });
+    return list.join(", ");
+}
+
 function calcBalancePreview() {
     var total = Number(document.getElementById('wCharge').value) || 0;
     var adv = Number(document.getElementById('wAdvance').value) || 0;
@@ -171,7 +212,7 @@ function saveWarrantyRecord() {
     var phone = document.getElementById('wPhone').value.trim();
     var address = document.getElementById('wAddress').value.trim();
     var appliance = document.getElementById('wAppliance').value;
-    var workType = document.getElementById('wWorkType').value;
+    var workType = getSelectedWorkSummary();
     var extra = document.getElementById('wExtraNote').value.trim();
     var totalCharge = Number(document.getElementById('wCharge').value) || 0;
     var advanceInput = document.getElementById('wAdvance').value.trim();
@@ -180,6 +221,11 @@ function saveWarrantyRecord() {
     var months = Number(document.getElementById('wMonths').value);
     var wSelect = document.getElementById('wMonths');
     var warrantyLabel = wSelect.options[wSelect.selectedIndex].text;
+
+    if (!workType) {
+        alert("దయచేసి కనీసం ఒక రిపేర్ / పార్ట్ ఎంచుకోండి!");
+        return;
+    }
 
     if (!name || phone.length !== 10 || !address || totalCharge <= 0) {
         alert("దయచేసి కస్టమర్ పేరు, 10 అంకెల నంబర్, అడ్రస్ మరియు బిల్ అమౌంట్ సరిగ్గా ఎంటర్ చేయండి!");
@@ -217,12 +263,13 @@ function saveWarrantyRecord() {
     document.getElementById('wExtraNote').value = "";
     document.getElementById('wCharge').value = "";
     document.getElementById('wAdvance').value = "";
+    document.querySelectorAll('#wWorkCheckboxes input[type="checkbox"]').forEach(function(c) { c.checked = false; });
+    document.querySelectorAll('#wWorkCheckboxes .part-rate-input').forEach(function(i) { i.value = ''; i.style.display = 'none'; });
     calcBalancePreview();
 
     refreshAdminDashboard();
     openReceiptModal(rec);
 }
-
 function openReceiptModal(rec) {
     currentReceiptRecord = rec;
     document.getElementById('receiptModal').classList.remove('hidden');
@@ -236,7 +283,7 @@ function closeReceiptModal() {
 function drawPremiumReceipt(rec) {
     var canvas = document.getElementById('receiptCanvas');
     var ctx = canvas.getContext('2d');
-    canvas.height = 1140;
+    canvas.height = 1160;
     var W = canvas.width, H = canvas.height;
 
     ctx.fillStyle = "#fbf9f3";
@@ -342,7 +389,7 @@ function drawPremiumReceipt(rec) {
 
     ctx.fillStyle = "#fdfbf7";
     ctx.beginPath();
-    ctx.roundRect(45, 528, W - 90, 275, 18);
+    ctx.roundRect(45, 528, W - 90, 295, 18);
     ctx.fill();
     ctx.strokeStyle = "#d8c27a";
     ctx.lineWidth = 2;
@@ -357,60 +404,79 @@ function drawPremiumReceipt(rec) {
     var wLabel = Number(rec.months) === 12 ? "1 Yr Compressor" : (rec.months + " Months");
     var wFull = hasWarranty ? (wLabel + " (Till " + rec.expiry + ")") : "No Warranty";
 
-    var rows = [
-        ["Customer Name:", rec.name],
-        ["Phone:", rec.phone],
-        ["Appliance:", rec.appliance],
-        ["Service / Part:", rec.workType.slice(0, 30)],
-        ["Warranty:", wFull]
-    ];
-    var yPos = 622;
-    rows.forEach(function(r, idx) {
-        ctx.font = "20px sans-serif";
-        ctx.fillStyle = "#334155";
-        ctx.fillText(r[0], 68, yPos);
-        if (idx === 4 && hasWarranty) {
-            ctx.fillStyle = isLive ? "#15803d" : "#b91c1c";
-            ctx.font = "bold 19px sans-serif";
-        } else {
-            ctx.fillStyle = "#0f172a";
-            ctx.font = "bold 20px sans-serif";
-        }
-        ctx.fillText(r[1], 245, yPos);
-        yPos += 40;
-    });
+    var workStr = rec.workType || "";
+    var line1 = workStr;
+    var line2 = "";
+    if (workStr.length > 34) {
+        var splitIdx = workStr.lastIndexOf(",", 34);
+        if (splitIdx === -1) splitIdx = 34;
+        line1 = workStr.slice(0, splitIdx + 1).trim();
+        line2 = workStr.slice(splitIdx + 1).trim();
+        if (line2.length > 36) line2 = line2.slice(0, 35) + "...";
+    }
+
+    var yPos = 620;
+    ctx.font = "20px sans-serif"; ctx.fillStyle = "#334155"; ctx.fillText("Customer Name:", 68, yPos);
+    ctx.font = "bold 20px sans-serif"; ctx.fillStyle = "#0f172a"; ctx.fillText(rec.name, 245, yPos);
+    yPos += 38;
+
+    ctx.font = "20px sans-serif"; ctx.fillStyle = "#334155"; ctx.fillText("Phone:", 68, yPos);
+    ctx.font = "bold 20px sans-serif"; ctx.fillStyle = "#0f172a"; ctx.fillText(rec.phone, 245, yPos);
+    yPos += 38;
+
+    ctx.font = "20px sans-serif"; ctx.fillStyle = "#334155"; ctx.fillText("Appliance:", 68, yPos);
+    ctx.font = "bold 20px sans-serif"; ctx.fillStyle = "#0f172a"; ctx.fillText(rec.appliance, 245, yPos);
+    yPos += 38;
+
+    ctx.font = "20px sans-serif"; ctx.fillStyle = "#334155"; ctx.fillText("Service / Part:", 68, yPos);
+    ctx.font = "bold 18px sans-serif"; ctx.fillStyle = "#0f172a"; ctx.fillText(line1, 245, yPos);
+    if (line2) {
+        yPos += 26;
+        ctx.fillText(line2, 245, yPos);
+    }
+    yPos += 38;
+
+    ctx.font = "20px sans-serif"; ctx.fillStyle = "#334155"; ctx.fillText("Warranty:", 68, yPos);
+    if (hasWarranty) {
+        ctx.fillStyle = isLive ? "#15803d" : "#b91c1c";
+        ctx.font = "bold 19px sans-serif";
+    } else {
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 20px sans-serif";
+    }
+    ctx.fillText(wFull, 245, yPos);
 
     ctx.fillStyle = "#0c1e3e";
-    ctx.fillRect(21, 838, W - 42, 170);
+    ctx.fillRect(21, 858, W - 42, 170);
     ctx.fillStyle = "#d4af37";
-    ctx.fillRect(21, 838, W - 42, 5);
-    ctx.fillRect(21, 1008, W - 42, 5);
+    ctx.fillRect(21, 858, W - 42, 5);
+    ctx.fillRect(21, 1028, W - 42, 5);
 
     var isPartial = Number(rec.balance) > 0;
     if (isPartial) {
         ctx.fillStyle = "#cbd5e1";
         ctx.font = "20px sans-serif";
-        ctx.fillText("Total: ₹" + rec.charge + "/-  |  Advance: ₹" + rec.advance + "/-", 55, 886);
+        ctx.fillText("Total: ₹" + rec.charge + "/-  |  Advance: ₹" + rec.advance + "/-", 55, 906);
         ctx.fillStyle = "#facc15";
         ctx.font = "bold 36px sans-serif";
-        ctx.fillText("BALANCE DUE: ₹" + rec.balance + "/-", 55, 940);
+        ctx.fillText("BALANCE DUE: ₹" + rec.balance + "/-", 55, 960);
         ctx.fillStyle = "#e2e8f0";
         ctx.font = "18px sans-serif";
-        ctx.fillText("Payment Status: Advance Settled", 55, 980);
+        ctx.fillText("Payment Status: Advance Settled", 55, 1000);
     } else {
         ctx.fillStyle = "#e2e8f0";
         ctx.font = "bold 22px sans-serif";
-        ctx.fillText("TOTAL PAID:", 55, 910);
+        ctx.fillText("TOTAL PAID:", 55, 930);
         ctx.fillStyle = "#facc15";
         ctx.font = "bold 46px sans-serif";
-        ctx.fillText("₹" + rec.charge + "/-", 215, 913);
+        ctx.fillText("₹" + rec.charge + "/-", 215, 933);
         ctx.fillStyle = "#cbd5e1";
         ctx.font = "19px sans-serif";
-        ctx.fillText("Payment Method: Cash / Digital Verified", 55, 968);
+        ctx.fillText("Payment Method: Cash / Digital Verified", 55, 988);
     }
 
     ctx.save();
-    ctx.translate(W - 135, 923);
+    ctx.translate(W - 135, 943);
     ctx.rotate(-0.18);
     ctx.fillStyle = isPartial ? "#b45309" : "#15803d";
     ctx.beginPath();
@@ -429,13 +495,13 @@ function drawPremiumReceipt(rec) {
     ctx.textAlign = "center";
     ctx.fillStyle = "#0c1e3e";
     ctx.font = "bold 20px sans-serif";
-    ctx.fillText("Thank you for choosing Cool Home Refrigerations!", W/2, 1052);
+    ctx.fillText("Thank you for choosing Cool Home Refrigerations!", W/2, 1072);
     ctx.fillStyle = "#334155";
     ctx.font = "18px sans-serif";
-    ctx.fillText("Shanti Nagar, Chityala, Jayashankar Bhupalpally", W/2, 1084);
+    ctx.fillText("Shanti Nagar, Chityala, Jayashankar Bhupalpally", W/2, 1104);
     ctx.fillStyle = "#64748b";
     ctx.font = "16px sans-serif";
-    ctx.fillText("Expert Service • Quality Guaranteed • Digital Receipt", W/2, 1112);
+    ctx.fillText("Expert Service • Quality Guaranteed • Digital Receipt", W/2, 1132);
     ctx.textAlign = "left";
 }
 function downloadReceiptImage() {
@@ -468,6 +534,7 @@ function shareReceiptWhatsApp() {
         }
     }, 'image/png');
 }
+
 function renderRequestsList() {
     var area = document.getElementById('requestsListArea');
     area.innerHTML = "";
@@ -533,13 +600,13 @@ function renderWarrantyList() {
     area.innerHTML = "";
     var wars = JSON.parse(localStorage.getItem('coolHomeWars') || '[]');
     var q = (document.getElementById('warSearchPhone').value || "").toLowerCase();
-    var now = Date.now();
     var count = 0;
 
     wars.forEach(function(w, idx) {
-        if (w.name.toLowerCase().indexOf(q) !== -1 || w.phone.indexOf(q) !== -1) {
+        if (w.name.toLowerCase().indexOf(q) !== -1 || w.phone.indexOf(q) !== -1 || w.jobId.toLowerCase().indexOf(q) !== -1) {
             count++;
-            var active = w.months > 0 && w.expiryTime > now;
+            var hasWar = Number(w.months) > 0;
+            var isLive = hasWar && Number(w.expiryTime) > Date.now();
             var card = document.createElement('div');
             card.className = 'record-card warranty-card';
 
@@ -550,37 +617,42 @@ function renderWarrantyList() {
             hdr.appendChild(titleB);
 
             var badge = document.createElement('span');
-            badge.className = 'badge-pill ' + (w.months === 0 ? 'bg-pending' : (active ? 'bg-active' : 'bg-expired'));
-            badge.innerText = w.months === 0 ? 'No Warranty' : (active ? 'Active till ' + w.expiry : 'Expired');
+            if (!hasWar) {
+                badge.className = 'badge-pill bg-pending';
+                badge.innerText = 'No Warranty';
+            } else {
+                badge.className = 'badge-pill ' + (isLive ? 'bg-active' : 'bg-expired');
+                badge.innerText = isLive ? '● Live Warranty' : 'Expired';
+            }
             hdr.appendChild(badge);
             card.appendChild(hdr);
 
-            var balText = Number(w.balance) > 0 ? ' (Adv: ₹' + w.advance + ' | Bal: ₹' + w.balance + ')' : ' (Paid)';
             var body = document.createElement('div');
             body.className = 'rec-body';
             var p1 = document.createElement('p'); p1.innerText = '📱 ' + w.phone + ' | 📅 ' + w.date;
-            var p2 = document.createElement('p'); p2.innerText = '🛠️ ' + w.appliance + ': ' + w.workType;
-            var p3 = document.createElement('p'); p3.innerText = '💰 Bill: ₹' + w.charge + balText;
-            body.appendChild(p1); body.appendChild(p2); body.appendChild(p3);
+            var p2 = document.createElement('p'); p2.innerText = '🛠️ ' + w.appliance + ' - ' + w.workType;
+            var p3 = document.createElement('p');
+            p3.innerHTML = '💰 Total: <b>₹' + w.charge + '</b> | Paid: <b>₹' + (w.advance !== undefined ? w.advance : w.charge) + '</b> | Due: <b>₹' + (w.balance || 0) + '</b>';
+            var p4 = document.createElement('p'); p4.innerText = '🛡️ ' + w.warrantyText;
+            body.appendChild(p1); body.appendChild(p2); body.appendChild(p3); body.appendChild(p4);
             card.appendChild(body);
 
             var acts = document.createElement('div');
             acts.className = 'rec-actions';
-            var bRec = document.createElement('button');
-            bRec.className = 'sm-btn'; bRec.style.background = '#0c1e3e'; bRec.style.border = '1px solid #d4af37';
-            bRec.innerText = '🧾 View Receipt';
-            bRec.onclick = function() { openReceiptModal(w); };
+            var bBill = document.createElement('button');
+            bBill.className = 'sm-btn'; bBill.style.background = '#0c1e3e'; bBill.innerText = '🧾 View Receipt';
+            bBill.onclick = function() { openReceiptModal(w); };
 
             var bDel = document.createElement('button');
             bDel.className = 'sm-btn'; bDel.style.background = '#b91c1c'; bDel.innerText = '🗑️ Delete';
             bDel.onclick = function() { deleteWarranty(idx); };
 
-            acts.appendChild(bRec); acts.appendChild(bDel);
+            acts.appendChild(bBill); acts.appendChild(bDel);
             card.appendChild(acts);
             area.appendChild(card);
         }
     });
-    if (count === 0) area.innerText = "రికార్డులు ఏవీ లేవు.";
+    if (count === 0) area.innerText = "వారంటీ రికార్డులు ఏవీ లేవు.";
 }
 
 function deleteWarranty(idx) {
