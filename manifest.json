@@ -3,8 +3,10 @@
   "short_name": "Cool Home",
   "start_url": "index.html",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#1e3a8a",
+  "background_color": "#0c1e3e",
+
+    "theme_color": "#0c1e3e",
+
   "icons": [
     {
       "src": "logo.png",
