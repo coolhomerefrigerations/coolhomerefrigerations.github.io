@@ -165,7 +165,10 @@ function submitCustomerBooking(e) {
         address: address,
         appliance: appliance,
         problem: problem,
-        status: 'Pending'
+        status: 'Pending',
+              photo: selectedCustPhotoBase64
+    
+
     };
 
     liveReqsList.unshift(newReq);
@@ -188,7 +191,9 @@ function submitCustomerBooking(e) {
               "━━━━━━━━━━━━━━━━━━\n" +
               "దయచేసి త్వరగా సంప్రదించండి.";
 
-    document.getElementById('bookingForm').reset();
+    document.getElementById('bookingForm').reset();    selectedCustPhotoBase64 = "";
+    var prevEl = document.getElementById('custPhotoPreview'); if (prevEl) prevEl.style.display = 'none';
+
     openWhatsAppChat('9100887192', msg);
 }
 
@@ -393,6 +398,8 @@ function renderRequestsList() {
             '<p>🛠️ <b>Appliance:</b> ' + r.appliance + '</p>' +
             '<p>📍 <b>Address:</b> ' + r.address + '</p>' +
             '<p>⚠️ <b>Problem:</b> ' + r.problem + '</p>' +
+                      (r.photo ? '<img src="' + r.photo + '" style="width:100%; max-height:180px; object-fit:cover; border-radius:10px; margin-top:8px; border:1px solid #ffea00;">' : '') +
+
             '</div>' +
             '<div class="rec-actions">' +
             '<button class="sm-btn" style="background:#16a34a;" onclick="makePhoneCall(\'' + r.phone + '\')">📞 Call</button>' +
@@ -698,6 +705,27 @@ function importBackup(e) {
         } catch (err) { alert("❌ తప్పు బ్యాకప్ ఫైల్!"); }
     };
     reader.readAsText(file);
+}
+var selectedCustPhotoBase64 = "";
+function previewCustPhoto(e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+        var img = new Image();
+        img.onload = function() {
+            var c = document.createElement('canvas');
+            var scale = Math.min(1, 500 / img.width);
+            c.width = img.width * scale;
+            c.height = img.height * scale;
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            selectedCustPhotoBase64 = c.toDataURL('image/jpeg', 0.7);
+            var prev = document.getElementById('custPhotoPreview');
+            if (prev) { prev.src = selectedCustPhotoBase64; prev.style.display = 'block'; }
+        };
+        img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
 }
 
 window.addEventListener('DOMContentLoaded', function() {

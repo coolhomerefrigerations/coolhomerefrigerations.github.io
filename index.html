@@ -244,7 +244,22 @@ window.addEventListener('load', function() {
                 </div>
                 <label>సమస్య వివరాలు (Problem Details) *</label>
                 <textarea id="custProblem" placeholder="ఉదా: కూలింగ్ రావడం లేదు, గ్యాస్ ఛార్జింగ్..." required></textarea>
-                <div class="photo-note">📸 <b>టిప్:</b> బుకింగ్ నొక్కగానే WhatsApp ఓపెన్ అవుతుంది. అక్కడ మీ మెషిన్ సమస్య ఫోటో లేదా వీడియో కూడా పంపవచ్చు!</div>
+                <div class="photo-note">
+    <div>📸 <b>సమస్య ఫోటో జతచేయండి (Optional):</b></div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+        <label for="custCamInput" class="pill-badge" style="margin:0; text-align:center; padding:8px; cursor:pointer;">
+            📷 కెమెరా (Camera)
+            <input type="file" id="custCamInput" accept="image/*" capture="environment" onchange="previewCustPhoto(event)" class="hidden">
+        </label>
+        <label for="custGalInput" class="pill-badge" style="margin:0; text-align:center; padding:8px; cursor:pointer;">
+            🖼️ గ్యాలరీ (Gallery)
+            <input type="file" id="custGalInput" accept="image/*" onchange="previewCustPhoto(event)" class="hidden">
+        </label>
+    </div>
+    <img id="custPhotoPreview" style="display:none; width:100%; max-height:160px; object-fit:cover; border-radius:9px; margin-top:8px; border:1px solid #ffea00;">
+</div>
+
+
                 <button type="submit" class="submit-btn">✅ బుక్ చేయండి & WhatsApp పంపండి</button>
             </form>
         </div>
