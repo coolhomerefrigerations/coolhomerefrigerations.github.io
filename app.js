@@ -455,6 +455,7 @@ function renderWarrantyList() {
     var html = "";
     filtered.forEach(function(w, idx) {
         var isLive = Number(w.months) > 0 && Number(w.expiryTime) > Date.now();
+        var hasDue = Number(w.balance) > 0;
         html += '<div class="record-card">' +
             '<div class="rec-header"><b>' + w.name + ' (' + w.jobId + ')</b>' +
             '<span class="badge-pill ' + (isLive ? 'bg-active' : 'bg-expired') + '">' + (Number(w.months) > 0 ? (isLive ? '🛡️ Active' : '❌ Expired') : 'No Warranty') + '</span></div>' +
@@ -464,12 +465,31 @@ function renderWarrantyList() {
             '<p>💰 <b>Bill:</b> ₹' + w.charge + ' | <b>Due:</b> ₹' + (w.balance || 0) + '</p>' +
             '</div>' +
             '<div class="rec-actions">' +
-            '<button class="sm-btn" style="background:#2563eb;" onclick=\'openReceiptModal(' + JSON.stringify(w).replace(/'/g, "&apos;") + ')\'>🧾 Receipt చూడు</button>' +
-            '<button class="sm-btn" style="background:#dc2626;" onclick="deleteWarranty(' + idx + ')">🗑️ Delete</button>' +
+            '<button class="sm-btn" style="background:#2563eb;" onclick=\'openReceiptModal(' + JSON.stringify(w).replace(/'/g, "&apos;") + ')\'>🧾 Receipt</button>' +
+            (hasDue ? '<button class="sm-btn" style="background:#16a34a;" onclick="clearWarrantyDue(' + idx + ')">✅ Clear Due</button>' : '') +
+            '<button class="sm-btn" style="background:#dc2626;' + (hasDue ? ' grid-column:span 2;' : '') + '" onclick="deleteWarranty(' + idx + ')">🗑️ Delete</button>' +
             '</div></div>';
     });
     area.innerHTML = html;
 }
+
+function clearWarrantyDue(idx) {
+    var item = liveWarsList[idx];
+    if (!item || !confirm("బ్యాలెన్స్ ₹" + item.balance + " క్లియర్ చేసి Full Paid గా మార్చాలా?")) return;
+    liveWarsList[idx].advance = item.charge;
+    liveWarsList[idx].balance = 0;
+    localStorage.setItem('coolHomeWars', JSON.stringify(liveWarsList));
+    refreshAdminDashboard();
+    if (item._fbKey) {
+        fetch(DB_BASE + "/warranties/" + item._fbKey + ".json", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ advance: item.charge, balance: 0 })
+        });
+    }
+    openReceiptModal(liveWarsList[idx]);
+}
+
 
 function deleteWarranty(idx) {
     var item = liveWarsList[idx];
