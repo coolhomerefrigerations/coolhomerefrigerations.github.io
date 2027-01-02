@@ -1,4 +1,4 @@
-var CACHE_NAME = 'coolhome-v2';
+var CACHE_NAME = 'coolhome-v3';
 var URLS_TO_CACHE = [
   './',
   './index.html',
