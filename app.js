@@ -38,6 +38,22 @@ function syncFromFirebase() {
             var adm = document.getElementById('adminSection');
             if (adm && !adm.classList.contains('hidden')) refreshAdminDashboard();
         }).catch(function(e) {});
+      fetch(DB_BASE + "/reviews.json")
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data) {
+                var arr = [];
+                Object.keys(data).forEach(function(k) {
+                    if (data[k]) arr.push(data[k]);
+                });
+                arr.sort(function(a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+                if (arr.length > 0) {
+                    localStorage.setItem('coolHomeReviews', JSON.stringify(arr));
+                    renderReviews();
+                }
+            }
+        }).catch(function(e) {});
+
 }
 setInterval(syncFromFirebase, 6000);
 
@@ -229,14 +245,23 @@ function submitReview() {
         alert("దయచేసి మీ పేరు మరియు అభిప్రాయం రాయండి!");
         return;
     }
+    var newRev = { name: name, rating: rating, text: text, timestamp: Date.now() };
     var list = getReviews();
-    list.unshift({ name: name, rating: rating, text: text });
+    list.unshift(newRev);
     localStorage.setItem('coolHomeReviews', JSON.stringify(list));
+
+    fetch(DB_BASE + "/reviews.json", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newRev)
+    }).then(function() { syncFromFirebase(); });
+
     document.getElementById('revName').value = "";
     document.getElementById('revText').value = "";
     renderReviews();
     alert("✅ మీ రివ్యూ విజయవంతంగా పోస్ట్ అయింది!");
 }
+
 
 function togglePartRate(chk) {
     var rateBox = chk.closest('.part-row').querySelector('.part-rate-input');
